@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Canvas Americana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .canvas-gradient-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(45, 90, 160, 0.1), 0 10px 10px -5px rgba(45, 90, 160, 0.04);
+        }
+        .grade-excellent { color: #2E8B57; }
+        .grade-good { color: #2D5AA0; }
+        .grade-average { color: #FF6B35; }
+        .grade-poor { color: #DC2626; }
+        .progress-bar {
+            background: linear-gradient(90deg, #2D5AA0, #2E8B57);
+            border-radius: 9999px;
+            height: 8px;
+            transition: width 1s ease-in-out;
+        }
+        .sync-button {
+            animation: pulse 2s infinite;
+        }
+        .canvas-primary { color: #2D5AA0; }
+        .canvas-secondary { color: #2E8B57; }
+        .canvas-accent { color: #FF6B35; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex-shrink-0">
+                        <img src="resources/canvas-americana-logo.png" alt="Canvas Americana" class="h-8 w-auto">
+                    </div>
+                    <div class="hidden md:block">
+                        <h1 class="text-xl font-bold canvas-primary">Canvas Americana</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="sync-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors sync-button">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Sincronizar
+                    </button>
+                    <button id="new-search-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Nueva Búsqueda
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="canvas-gradient-bg py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Student Info Header -->
+            <div class="bg-white rounded-2xl shadow-lg p-8 mb-8" id="student-header">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-6">
+                        <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-green-500 rounded-full flex items-center justify-center">
+                            <span class="text-2xl font-bold text-white" id="student-initials">--</span>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold text-gray-900" id="student-name">Cargando...</h1>
+                            <p class="text-gray-600" id="student-details">Conectando con Canvas Americana...</p>
+                            <div class="flex items-center mt-2">
+                                <span id="student-status" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+                                    Cargando estado...
+                                </span>
+                                <span class="ml-3 text-sm text-gray-500" id="last-sync">Última sincronización: --</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-4xl font-bold canvas-primary" id="overall-grade">--</div>
+                        <div class="text-gray-600">Promedio General</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="grid lg:grid-cols-3 gap-8">
+                
+                <!-- Left Column - Courses -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- Current Courses -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-xl font-semibold text-gray-900">Cursos Activos</h2>
+                            <div class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                Datos desde Canvas Americana
+                            </div>
+                        </div>
+                        <div class="space-y-4" id="courses-list">
+                            <div class="flex items-center justify-center py-8">
+                                <div class="animate-pulse text-gray-500">Cargando cursos desde Canvas...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Performance Chart -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-6">Rendimiento Académico</h2>
+                        <div id="performance-chart" style="height: 300px;">
+                            <div class="flex items-center justify-center h-full text-gray-500">
+                                Los gráficos se cargarán cuando se obtengan los datos
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-6">Actividad Reciente en Canvas</h2>
+                        <div class="space-y-4" id="recent-activity">
+                            <div class="flex items-center justify-center py-8">
+                                <div class="animate-pulse text-gray-500">Cargando actividad reciente...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Summary -->
+                <div class="space-y-6">
+                    
+                    <!-- Quick Stats -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Resumen Académico</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Cursos Inscritos</span>
+                                <span class="font-semibold text-gray-900" id="total-courses">--</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Cursos Activos</span>
+                                <span class="font-semibold canvas-secondary" id="active-courses">--</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Tareas Completadas</span>
+                                <span class="font-semibold canvas-primary" id="completed-assignments">--</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Asistencia Promedio</span>
+                                <span class="font-semibold text-gray-900" id="attendance">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grade Distribution -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Distribución de Notas</h3>
+                        <div id="grade-distribution" style="height: 200px;">
+                            <div class="flex items-center justify-center h-full text-gray-500 text-sm">
+                                Gráfico de distribución
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Deadlines -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Próximas Entregas Canvas</h3>
+                        <div class="space-y-3" id="upcoming-deadlines">
+                            <div class="flex items-center justify-center py-4">
+                                <div class="animate-pulse text-gray-500 text-sm">Cargando entregas...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Integration Status -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Estado de Integración</h3>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                            <h4 class="font-semibold canvas-secondary mb-1">Conectado</h4>
+                            <p class="text-sm text-gray-600">Sincronizado con Canvas Americana</p>
+                            <div class="mt-3 text-xs text-gray-500">
+                                <span>API: americana.instructure.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-600 text-sm">© 2024 Canvas Americana - Sistema de Gestión Académica. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Initialize results page for Canvas Americana
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCanvasResultsPage();
+        });
+    </script>
+</body>
+</html>

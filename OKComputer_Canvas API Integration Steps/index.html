@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas Americana - Consulta de Notas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .canvas-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            background-image: url('resources/canvas-bg.png');
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: overlay;
+        }
+        .connection-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(45, 90, 160, 0.1);
+        }
+        .canvas-gradient {
+            background: linear-gradient(135deg, #2D5AA0, #FF6B35);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .pulse-canvas {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .connection-status {
+            transition: all 0.3s ease;
+        }
+        .connected {
+            background-color: #10B981;
+            color: white;
+        }
+        .disconnected {
+            background-color: #EF4444;
+            color: white;
+        }
+        .connecting {
+            background-color: #F59E0B;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex-shrink-0">
+                        <img src="resources/canvas-americana-logo.png" alt="Canvas Americana" class="h-8 w-auto">
+                    </div>
+                    <div class="hidden md:block">
+                        <h1 class="text-xl font-bold canvas-gradient">Canvas Americana</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Sistema de Consulta Académica</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="canvas-bg min-h-screen flex items-center justify-center px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <!-- Hero Content -->
+            <div class="mb-12">
+                <h1 class="text-5xl md:text-6xl font-bold mb-6 canvas-gradient" id="main-title">
+                    Consulta Académica
+                </h1>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto" id="subtitle">
+                    Conecta directamente con Canvas Americana para consultar el progreso académico de los estudiantes usando su número de documento.
+                </p>
+            </div>
+
+            <!-- Connection Card -->
+            <div class="connection-card rounded-2xl p-8 shadow-xl max-w-md mx-auto" id="connection-card">
+                <div class="mb-6">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-2xl font-semibold text-gray-900 mb-2">Conectar a Canvas</h2>
+                    <p class="text-gray-600 text-sm">Ingresa el número de documento del estudiante</p>
+                </div>
+
+                <!-- Connection Status -->
+                <div id="connection-status" class="connection-status disconnected rounded-lg p-3 mb-4 hidden">
+                    <div class="flex items-center justify-center space-x-2">
+                        <div class="w-2 h-2 bg-white rounded-full pulse-canvas"></div>
+                        <span id="status-text">Desconectado</span>
+                    </div>
+                </div>
+
+                <form id="canvas-form" class="space-y-4">
+                    <div>
+                        <label for="ci-input" class="block text-sm font-medium text-gray-700 mb-2">Número de Documento</label>
+                        <input 
+                            type="text" 
+                            id="ci-input" 
+                            placeholder="Ingresa el número de CI"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-center text-lg"
+                            pattern="[0-9]{6,10}"
+                            required
+                        >
+                        <div id="ci-error" class="text-red-500 text-sm mt-2 hidden">
+                            Por favor ingresa un número de documento válido
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="api-token" class="block text-sm font-medium text-gray-700 mb-2">
+                            Token API Canvas (Opcional)
+                        </label>
+                        <input 
+                            type="password" 
+                            id="api-token" 
+                            placeholder="Deja vacío para usar token por defecto"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-sm"
+                        >
+                        <p class="text-xs text-gray-500 mt-1">
+                            Si no tienes token, solicítalo a tu administrador Canvas
+                        </p>
+                    </div>
+                    
+                    <button 
+                        type="submit" 
+                        id="connect-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg"
+                    >
+                        <span id="btn-text">Conectar y Buscar</span>
+                        <span id="btn-loading" class="hidden flex items-center justify-center">
+                            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Conectando...
+                        </span>
+                    </button>
+                </form>
+
+                <!-- Canvas Info -->
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <div class="text-center">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-2">Conectado a:</h3>
+                        <p class="text-sm text-gray-600">https://americana.instructure.com</p>
+                        <div class="mt-3 flex items-center justify-center space-x-4 text-xs text-gray-500">
+                            <span>✓ Cursos</span>
+                            <span>✓ Calificaciones</span>
+                            <span>✓ Tareas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="mt-16 grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Datos en Tiempo Real</h3>
+                    <p class="text-gray-600 text-sm">Información sincronizada directamente con Canvas Americana</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Conexión Segura</h3>
+                    <p class="text-gray-600 text-sm">Autenticación segura con tokens de API de Canvas</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Reportes Completos</h3>
+                    <p class="text-gray-600 text-sm">Visualización completa del progreso académico y tareas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-600 text-sm">© 2024 Canvas Americana - Sistema de Gestión Académica. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
